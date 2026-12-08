@@ -1,0 +1,38 @@
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: documind-mysql
+    restart: unless-stopped
+
+    environment:
+      MYSQL_DATABASE: documind_ai
+      MYSQL_USER: ${DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+
+    ports:
+      - "3307:3306"
+
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  app:
+    build: .
+    container_name: documind-app
+    restart: unless-stopped
+
+    ports:
+      - "8080:8080"
+
+    environment:
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/documind_ai
+
+    depends_on:
+      - mysql
+
+volumes:
+  mysql_data:

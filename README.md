@@ -4,22 +4,22 @@
 
 Upload your documents. Ask questions. Get AI-powered answers grounded in your document content.
 
-DocuMind AI is a document question-answering application built with **Java, Spring Boot, Spring AI and Google Gemini**. It allows users to upload PDF and DOCX files and interact with their content through a conversational question-answering interface.
+DocuMind AI is a document question-answering application built with **Java, Spring Boot, Spring AI and Google Gemini**. Users can upload PDF and DOCX files and ask questions about their content through a simple chat-style interface.
 
-Instead of manually searching through lengthy documents, users can ask questions and receive relevant answers based on the uploaded content.
+Instead of manually searching through lengthy documents, users ask a question and get an answer based only on the uploaded document.
 
 ---
 
 ## ✨ Key Features
 
 - **Document Upload:** Upload PDF and DOCX files through a simple web interface.
-- **Text Extraction:** Extract textual content from uploaded documents.
-- **Text Chunking:** Divide extracted content into smaller chunks while preserving paragraph boundaries.
-- **Embedding Generation:** Generate vector embeddings for document chunks using Spring AI.
-- **Similarity-Based Retrieval:** Retrieve relevant document chunks using cosine similarity.
-- **AI-Powered Question Answering:** Use Google Gemini to generate answers based on retrieved document content.
+- **Text Extraction:** Extract text using Apache PDFBox (PDF) and Apache POI (DOCX).
+- **Smart Chunking:** Split text into ~1000-character chunks while keeping paragraphs and sentences intact.
+- **Embedding Generation:** Generate embeddings for each chunk using Spring AI and Google Gemini.
+- **Similarity-Based Retrieval:** Find the most relevant chunks using cosine similarity.
+- **Grounded Answers:** Gemini answers only from the retrieved document content. If nothing relevant is found, the app says so instead of guessing.
 - **Document Management:** List, view, download and delete uploaded documents.
-- **REST APIs:** Backend functionality exposed through RESTful endpoints.
+- **Dockerized Setup:** Run the app and MySQL together with a single Docker Compose command.
 
 ## 🛠️ Technology Stack
 
@@ -28,91 +28,158 @@ Instead of manually searching through lengthy documents, users can ask questions
 | Programming Language | Java 21 |
 | Backend Framework | Spring Boot |
 | AI Integration | Spring AI, Google Gemini |
+| Document Parsing | Apache PDFBox, Apache POI |
 | Database | MySQL |
 | Data Access | Spring Data JPA |
 | API Architecture | REST APIs |
 | Frontend | HTML, CSS, JavaScript |
 | Build Tool | Maven |
-| Development IDE | IntelliJ IDEA |
+| Containerization | Docker, Docker Compose |
+
+## 🏗️ System Architecture
+
+```mermaid
+flowchart TB
+    U([👤 User]) --> UI[🖥️ Web Interface<br/>HTML · CSS · JavaScript]
+    UI -->|REST API calls| C[🎯 DocumentController<br/>/api/documents]
+
+    C --> DS[📁 Document Service]
+    C --> RS[🧠 RAG Service]
+
+    DS --> P[📄 Document Parser<br/>PDFBox · Apache POI]
+    P --> CH[✂️ Chunking Service]
+    CH --> ES[🔢 Embedding Service<br/>Spring AI]
+
+    RS --> ES
+    RS --> GS[💬 Gemini Chat Service<br/>Spring AI ChatClient]
+
+    ES <-->|embeddings| G[(☁️ Google Gemini API)]
+    GS <-->|prompt + answer| G
+
+    DS --> DB[(🗄️ MySQL<br/>documents · document_chunks)]
+    CH --> DB
+    RS -->|load chunks| DB
+
+    classDef ui fill:#e3f2fd,stroke:#1e88e5,color:#0d47a1
+    classDef svc fill:#ede7f6,stroke:#5e35b1,color:#311b92
+    classDef ext fill:#fff3e0,stroke:#fb8c00,color:#e65100
+    classDef db fill:#e8f5e9,stroke:#43a047,color:#1b5e20
+    class U,UI ui
+    class C,DS,RS,P,CH,ES,GS svc
+    class G ext
+    class DB db
+```
 
 ## 🧠 How It Works
 
-DocuMind AI follows a Retrieval-Augmented Generation (RAG) workflow.
+DocuMind AI works in two phases: **indexing** (when a document is uploaded) and **question answering** (when a user asks something).
 
-1. **Upload Document:** The user uploads a PDF or DOCX file.
-2. **Text Extraction:** The application extracts text from the uploaded document.
-3. **Text Chunking:** The extracted text is divided into smaller chunks.
-4. **Embedding Generation:** Each chunk is converted into a numerical vector representation called an embedding.
-5. **Data Storage:** Document information, chunks and their embeddings are stored in MySQL.
-6. **Question Processing:** When the user asks a question, the application generates an embedding for the question.
-7. **Relevant Chunk Retrieval:** Cosine similarity is used to identify the most relevant document chunks.
-8. **Answer Generation:** The retrieved content is sent to Google Gemini, which generates an answer using the provided document context.
+### Phase 1: Document Upload & Indexing
 
-## 🏗️ Project Architecture
+```mermaid
+flowchart LR
+    A[📤 Upload<br/>PDF / DOCX] --> B[✅ Validate<br/>file type]
+    B --> C[📄 Extract Text<br/>PDFBox / POI]
+    C --> D[✂️ Split into<br/>Chunks]
+    D --> E[🔢 Generate<br/>Embeddings]
+    E --> F[(🗄️ Save Chunks +<br/>Embeddings in MySQL)]
 
-```text
-                    User
-                     |
-                     v
-              Web Interface
-             (HTML, CSS, JS)
-                     |
-                     v
-              Spring Boot API
-                     |
-          +----------+----------+
-          |                     |
-          v                     v
-    Document Service       RAG Service
-          |                     |
-          v                     v
-    Text Extraction       Embedding Service
-          |                     |
-          v                     v
-    Text Chunking         Similarity Search
-          |                     |
-          v                     v
-    MySQL Database <---- Relevant Chunks
-                                |
-                                v
-                         Gemini Chat Service
-                                |
-                                v
-                         Generated Answer
+    style A fill:#e3f2fd,stroke:#1e88e5
+    style F fill:#e8f5e9,stroke:#43a047
+```
+
+### Phase 2: Question Answering (RAG)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User
+    participant API as Spring Boot API
+    participant RAG as RAG Service
+    participant DB as MySQL
+    participant AI as Google Gemini
+
+    User->>API: Ask a question about a document
+    API->>RAG: askQuestion(documentId, question)
+    RAG->>AI: Generate embedding for the question
+    AI-->>RAG: Question embedding
+    RAG->>DB: Load chunks of this document
+    DB-->>RAG: Chunks + embeddings
+    RAG->>RAG: Cosine similarity → top 3 chunks (score ≥ 0.5)
+    alt Relevant chunks found
+        RAG->>AI: Question + relevant chunks
+        AI-->>RAG: Answer based on document
+        RAG-->>User: ✅ Grounded answer
+    else No relevant chunk
+        RAG-->>User: ℹ️ "The document does not contain this information."
+    end
+```
+
+## 🗄️ Database Design
+
+```mermaid
+erDiagram
+    DOCUMENT ||--o{ DOCUMENT_CHUNK : "has many"
+    DOCUMENT {
+        Long id PK
+        String fileName
+        String contentType
+        LONGBLOB fileData
+        LONGTEXT extractedText
+        DateTime uploadAt
+    }
+    DOCUMENT_CHUNK {
+        Long id PK
+        LONGTEXT chunkText
+        Integer chunkIndex
+        BLOB embedding
+        Long document_id FK
+    }
 ```
 
 ## ⚙️ Getting Started
 
-### Prerequisites
+### Option 1: Run with Docker (Recommended)
 
-Install the following before running the application locally:
+**Prerequisites:** Docker Desktop and a Google Gemini API key.
 
-- Java 21
-- MySQL 8 or compatible MySQL version
-- Maven (or use the included Maven Wrapper)
-- Google Gemini API key
-
-### 1. Clone the Repository
+**1. Clone the repository**
 
 ```bash
 git clone https://github.com/rohankale14/DocuMind-AI.git
-```
-
-```bash
 cd DocuMind-AI
 ```
 
-### 2. Create the MySQL Database
+**2. Create a `.env` file** by copying `.env.example` and filling in your values:
 
-Create a database named:
+```env
+DB_USERNAME=your_database_username
+DB_PASSWORD=your_database_password
+MYSQL_ROOT_PASSWORD=your_mysql_root_password
+GEMINI_API_KEY=your_gemini_api_key
+```
+
+**3. Start the app and MySQL**
+
+```bash
+docker compose up --build
+```
+
+**4. Open** http://localhost:8080
+
+To stop: `docker compose down`
+
+### Option 2: Run Locally
+
+**Prerequisites:** Java 21, MySQL 8, Maven (or the included Maven Wrapper), Google Gemini API key.
+
+**1. Create the database**
 
 ```sql
 CREATE DATABASE documind_ai;
 ```
 
-### 3. Configure Environment Variables
-
-Set the following environment variables in your IDE or operating system:
+**2. Set environment variables** in your IDE or operating system:
 
 | Variable | Description |
 |---|---|
@@ -120,33 +187,17 @@ Set the following environment variables in your IDE or operating system:
 | `DB_PASSWORD` | Your MySQL password |
 | `GEMINI_API_KEY` | Your Google Gemini API key |
 
-Never commit actual credentials or API keys to GitHub.
-
-### 4. Configure Application Properties
-
-The application uses environment variables for database credentials and Gemini API authentication.
-
-The database connection currently uses:
-
-```properties
-spring.datasource.url=jdbc:mysql://localhost:3306/documind_ai
-```
-
-### 5. Run the Application
-
-Using Maven Wrapper on Windows:
+**3. Run the application**
 
 ```bash
+# Windows
 mvnw.cmd spring-boot:run
+
+# macOS / Linux
+./mvnw spring-boot:run
 ```
 
-Or run the main Spring Boot application class from IntelliJ IDEA.
-
-### 6. Open the Application
-
-Visit:
-
-http://localhost:8080
+**4. Open** http://localhost:8080
 
 ## 🔗 REST API Endpoints
 
@@ -155,26 +206,25 @@ Base URL: `/api/documents`
 | Method | Endpoint | Description |
 |---|---|---|
 | GET | `/health` | Check application health |
-| POST | `/upload` | Upload a document |
-| GET | `/` | Retrieve all documents |
-| GET | `/{id}` | Retrieve document details |
+| POST | `/upload` | Upload a PDF or DOCX document |
+| GET | `/` | Get all documents |
+| GET | `/{id}` | Get document details |
 | GET | `/{id}/download` | Download a document |
 | DELETE | `/{id}` | Delete a document |
 | POST | `/{documentId}/ask` | Ask a question about a document |
 
 ## 🔐 Security and Configuration
 
-- Database credentials are supplied through environment variables.
-- Gemini API authentication uses an environment variable.
-- Do not upload personal API keys, passwords or secret configuration files.
-- Keep your local environment configuration private.
+- Database credentials and the Gemini API key are supplied through environment variables.
+- The `.env` file is ignored by Git; only `.env.example` is committed.
+- Never commit real passwords or API keys to GitHub.
 
 ## 🚀 Future Improvements
 
-- Dockerize the application using Docker Compose.
-- Add cloud deployment support.
-- Improve document retrieval and answer evaluation.
+- Use a vector database (e.g. pgvector) for faster search on large document sets.
 - Add user authentication and document-level access control.
+- Support chat history and follow-up questions.
+- Add cloud deployment.
 
 ## 👨‍💻 Author
 

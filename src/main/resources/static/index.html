@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DocuMind AI – Ask your documents</title>
+
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%237c6bff%22/%3E%3Cstop offset=%22.55%22 stop-color=%22%235b4bf5%22/%3E%3Cstop offset=%221%22 stop-color=%22%23ec4899%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22url(%23g)%22/%3E%3Cpath d=%22M9 5.5h9.5L24 11v13.5a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-17a2 2 0 0 1 2-2z%22 fill=%22%23fff%22/%3E%3Cpath d=%22M18.5 5.5V9.5a1.5 1.5 0 0 0 1.5 1.5H24z%22 fill=%22%23c9c2ff%22/%3E%3Cpath d=%22M11 15h6.5M11 19h4%22 stroke=%22%236a5cff%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 fill=%22none%22/%3E%3Cpath d=%22M23.5 17.5l1.1 3 3 1.1-3 1.1-1.1 3-1.1-3-3-1.1 3-1.1z%22 fill=%22%23fbbf24%22 stroke=%22%235b4bf5%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22 paint-order=%22stroke fill%22/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script>
+        /* apply the saved theme before first paint (no white flash); default is light */
+        (function () {
+          try {
+            var t = localStorage.getItem("documind.theme");
+            document.documentElement.dataset.theme = (t === "dark") ? "dark" : "light";
+          } catch (e) { document.documentElement.dataset.theme = "light"; }
+        })();
+    </script>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ============ ICON SPRITE (used with <use href="#i-name">) ============ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+        <symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+        <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.2 6.3 6.3 2.2-6.3 2.2L12 19.5l-2.2-6.3L3.5 11l6.3-2.2L12 2.5z"/><path d="M19 3v4M17 5h4"/></symbol>
+        <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+        <symbol id="i-send" viewBox="0 0 24 24" fill="currentColor"><path d="M3 20.5V3.5L22 12 3 20.5zm2-3.2L16.5 12 5 6.7v3.8l7 1.5-7 1.5v3.8z"/></symbol>
+        <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
+        <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></symbol>
+        <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M12 11v6M12 7.5v.01" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></symbol>
+        <symbol id="i-moon" viewBox="0 0 24 24" fill="currentColor"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+        <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+        <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/></symbol>
+    </defs>
+</svg>
+
+<div class="app" id="app">
+    <div class="scrim" id="scrim"></div>
+
+    <!-- ===================== SIDEBAR (library) ===================== -->
+    <aside class="sidebar" id="sidebar" aria-label="Document library">
+        <div class="brand">
+            <div class="brand-logo">
+                <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 5.5h9.5L24 11v13.5a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-17a2 2 0 0 1 2-2z" fill="#fff"/><path d="M18.5 5.5V9.5a1.5 1.5 0 0 0 1.5 1.5H24z" fill="#c9c2ff"/><path d="M11 15h6.5M11 19h4" stroke="#6a5cff" stroke-width="1.9" stroke-linecap="round" fill="none"/><path d="M23.5 17.5l1.1 3 3 1.1-3 1.1-1.1 3-1.1-3-3-1.1 3-1.1z" fill="#fbbf24" stroke="#5b4bf5" stroke-width="1.5" stroke-linejoin="round" paint-order="stroke fill"/></svg>
+            </div>
+            <div class="brand-text">
+                <h2><span class="name">Docu<span class="mind">Mind</span></span><span class="ai-tag">AI</span></h2>
+                <p>Intelligent Workspace</p>
+            </div>
+        </div>
+
+        <button class="btn-new" id="newChatBtn" type="button">
+            <svg class="ico"><use href="#i-plus"/></svg> New conversation
+        </button>
+
+        <div class="side-head">
+            <span>Your library</span>
+            <span class="count" id="docCount">0</span>
+        </div>
+
+        <ul class="doc-list" id="docList"></ul>
+
+        <div class="lib-empty" id="libEmpty">
+            <svg class="ico"><use href="#i-doc"/></svg>
+            <strong>No documents yet.</strong>
+            <span>Upload a document to see it here.</span>
+        </div>
+
+        <div class="side-footer">
+            <span class="status"><i class="dot" id="healthDot"></i><span id="healthText">Checking server…</span></span>
+        </div>
+    </aside>
+
+    <!-- ===================== MAIN ===================== -->
+    <main class="chat">
+
+        <header class="chat-top">
+            <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Open library">
+                <svg class="ico"><use href="#i-menu"/></svg>
+            </button>
+
+            <div class="doc-title">
+                <span class="doc-ico" id="topIcon"><svg class="ico"><use href="#i-spark"/></svg></span>
+                <div class="doc-title-text">
+                    <h1 id="docTitle">Dashboard</h1>
+                    <p id="docMeta">Upload a document to get started.</p>
+                </div>
+            </div>
+
+            <div class="top-actions">
+                <div class="doc-actions" id="docActions" hidden>
+                    <button type="button" class="tool" id="downloadBtn" title="Download file" aria-label="Download file">
+                        <span class="tool-ico"><svg class="ico"><use href="#i-download"/></svg></span><span>Download</span>
+                    </button>
+                    <button type="button" class="tool danger" id="deleteBtn" title="Delete document" aria-label="Delete document">
+                        <span class="tool-ico"><svg class="ico"><use href="#i-trash"/></svg></span><span>Delete</span>
+                    </button>
+                </div>
+                <button type="button" class="tool theme" id="themeBtn" title="Switch theme" aria-label="Switch between light and dark theme">
+          <span class="tool-ico">
+            <svg class="ico moon"><use href="#i-moon"/></svg>
+            <svg class="ico sun"><use href="#i-sun"/></svg>
+          </span>
+                    <span>Theme</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- shown while the backend chunks + embeds a new upload -->
+        <div class="processing" id="processing" hidden>
+            <div class="processing-text">
+                <svg class="ico spin"><use href="#i-refresh"/></svg>
+                <strong id="processingFile">Uploading…</strong>
+                <span id="processingStep">Reading your document…</span>
+            </div>
+            <div class="bar"><i></i></div>
+        </div>
+
+        <section class="messages" id="messages" aria-live="polite">
+
+            <!-- Dashboard: nothing selected (also what "New conversation" shows) -->
+            <div class="stage" id="welcomeEmpty">
+                <div class="dash">
+                    <span class="badge"><svg class="ico"><use href="#i-spark"/></svg> AI-powered document intelligence</span>
+                    <h2 class="hero"><span class="hero-top">Turn documents into</span><span class="grad">meaningful answers.</span></h2>
+                    <p class="lead">Upload a PDF or DOCX, then ask questions about it and get answers based only on its content.</p>
+
+                    <label class="bigdrop" id="bigDrop" tabindex="0">
+                        <span class="drop-icon"><svg class="ico"><use href="#i-upload"/></svg></span>
+                        <strong>Upload your document</strong>
+                        <span class="drop-sub">Drag and drop your document here<br />or click to browse your files</span>
+                        <span class="btn-browse">Browse files</span>
+                        <em><svg class="ico"><use href="#i-check"/></svg> PDF and DOCX files supported</em>
+                        <input type="file" id="fileInputBig" accept=".pdf,.docx" hidden />
+                    </label>
+
+                    <ul class="perks">
+                        <li><svg class="ico"><use href="#i-spark"/></svg> Instant answers</li>
+                        <li><svg class="ico"><use href="#i-check"/></svg> Answers only from your file</li>
+                        <li><svg class="ico"><use href="#i-doc"/></svg> Ask in plain English</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Document selected, no messages yet -->
+            <div class="stage" id="welcomeReady" hidden>
+                <div class="ready-card">
+                    <span class="ready-icon"><svg class="ico"><use href="#i-spark"/></svg></span>
+                    <h3>Ask anything about this document</h3>
+                    <p>Type your question below and I'll find the answer in your file.</p>
+                </div>
+            </div>
+
+            <!-- Conversation (filled by script.js) -->
+            <div class="thread" id="thread" hidden></div>
+        </section>
+
+        <footer class="composer-wrap" id="composerWrap" hidden>
+            <form class="composer" id="composer" autocomplete="off">
+                <textarea id="questionInput" rows="1" placeholder="Ask anything about your document…" disabled></textarea>
+                <button class="btn-send" id="sendBtn" type="submit" disabled>
+                    Send <svg class="ico"><use href="#i-send"/></svg>
+                </button>
+            </form>
+            <p class="disclaimer"><svg class="ico"><use href="#i-info"/></svg> AI-generated answers are based on your uploaded document.</p>
+        </footer>
+    </main>
+</div>
+
+<div class="drop-overlay" id="dropOverlay"><div><svg class="ico"><use href="#i-upload"/></svg> Drop your PDF or DOCX to upload</div></div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<dialog id="confirmDialog">
+    <form method="dialog">
+        <h3>Delete this document?</h3>
+        <p class="dialog-file"><svg class="ico"><use href="#i-doc"/></svg><strong id="confirmName">file</strong></p>
+        <div class="dialog-actions">
+            <button value="cancel" class="btn-ghost">Cancel</button>
+            <button value="confirm" class="btn-danger">Delete</button>
+        </div>
+    </form>
+</dialog>
+
+<script src="script.js"></script>
+</body>
+</html>
